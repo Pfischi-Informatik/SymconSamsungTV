@@ -1,0 +1,12 @@
+{
+    "id": "{2981399C-8FA6-4870-909C-16B84006D07D}",
+    "name": "Samsung Tizen TV",
+    "type": 3,
+    "vendor": "Samsung",
+    "aliases": ["Samsung TV", "Tizen", "SmartTV"],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "SAMTV",
+    "url": ""
+}

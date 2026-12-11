@@ -1,0 +1,12 @@
+{
+    "id": "{91ACA514-C69C-47CE-AAFA-2D21407B1811}",
+    "author": "Dominik Pfister",
+    "name": "Samsung Tizen TV",
+    "url": "",
+    "compatibility": {
+        "version": "7.1"
+    },
+    "version": "1.0",
+    "build": 1,
+    "date": 0
+}

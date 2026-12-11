@@ -1,0 +1,70 @@
+{
+    "elements": [
+        {
+            "type": "ValidationTextBox",
+            "name": "Host",
+            "caption": "TV IP-Adresse"
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "MAC",
+            "caption": "MAC-Adresse (LAN, fuer Einschalten per Wake-on-LAN)"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "Interval",
+            "caption": "Abfrageintervall (Sekunden)",
+            "minimum": 5,
+            "maximum": 3600
+        },
+        {
+            "type": "ValidationTextBox",
+            "name": "LockMessage",
+            "caption": "Meldung ins Log bei Sperre (leer = nur ausschalten)"
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Mit TV koppeln (Anfrage am TV bestaetigen)",
+            "onClick": "SAMTV_Pair($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "Test: Stummschalten",
+            "onClick": "echo SAMTV_SetMute($id, true) ? 'OK - Taste gesendet' : 'TV nicht erreichbar / nicht gekoppelt';"
+        },
+        {
+            "type": "RowLayout",
+            "items": [
+                {
+                    "type": "ValidationTextBox",
+                    "name": "TestKey",
+                    "caption": "Taste (z.B. KEY_HOME)"
+                },
+                {
+                    "type": "Button",
+                    "caption": "Taste senden",
+                    "onClick": "echo SAMTV_SendKey($id, $TestKey) ? 'OK - gesendet' : 'TV nicht erreichbar / nicht gekoppelt';"
+                }
+            ]
+        }
+    ],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Gekoppelt"
+        },
+        {
+            "code": 104,
+            "icon": "inactive",
+            "caption": "Keine IP-Adresse eingetragen"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Nicht gekoppelt - IP eintragen, uebernehmen und 'Mit TV koppeln' druecken"
+        }
+    ]
+}
