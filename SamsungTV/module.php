@@ -304,6 +304,19 @@ class SamsungTizenTV extends IPSModule
     }
 
     /**
+     * Setzt die App-/Quellen-Liste auf die Standardwerte zurueck (echte
+     * Geraete-IDs). Noetig nach einem Update einer bestehenden Instanz, deren
+     * alte Liste sonst erhalten bleibt.
+     */
+    public function ResetSources(): bool
+    {
+        $this->WriteAttributeString('Sources', json_encode($this->defaultSources()));
+        $this->buildSourceProfile();
+        echo $this->Translate('App-/Quellen-Liste auf Standard zurueckgesetzt.');
+        return true;
+    }
+
+    /**
      * Setzt die App-/Quellen-Liste neu. Erwartet JSON:
      * [{"title":"Netflix","appId":"11101200001"},{"title":"Live TV","key":"KEY_TV"}]
      */

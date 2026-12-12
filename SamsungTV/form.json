@@ -35,6 +35,11 @@
             "onClick": "echo SAMTV_SetMute($id, true) ? 'OK - Taste gesendet' : 'TV nicht erreichbar / nicht gekoppelt';"
         },
         {
+            "type": "Button",
+            "caption": "App-/Quellen-Liste auf Standard zuruecksetzen (nach Update noetig)",
+            "onClick": "SAMTV_ResetSources($id);"
+        },
+        {
             "type": "RowLayout",
             "items": [
                 {
