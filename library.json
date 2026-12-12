@@ -2,7 +2,7 @@
     "id": "{91ACA514-C69C-47CE-AAFA-2D21407B1811}",
     "author": "Dominik Pfister",
     "name": "Samsung Tizen TV",
-    "url": "",
+    "url": "https://github.com/Pfischi-Informatik/SymconSamsungTV",
     "compatibility": {
         "version": "7.1"
     },
