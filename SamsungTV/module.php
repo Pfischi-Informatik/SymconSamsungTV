@@ -442,9 +442,11 @@ class SamsungTizenTV extends IPSModule
 
     private function defaultSources(): array
     {
-        // App-IDs ausgelesen vom echten Geraet (QE55S95BATXZU), App-Start per
-        // REST POST. HDMI-Direktwahl ueber das Quellen-Menue (SelectHDMI),
-        // am Geraet getestet. Beschriftungen nach Belegung des Users.
+        // App-Start per REST POST, am QE55S95BATXZU getestet. Selbst installierte
+        // Apps (Jellyfin/Plex/Moonlight) nehmen den Paketnamen; die vorinstallierten
+        // Samsung-Apps (Netflix/Prime/YouTube) brauchen die numerische Store-ID -
+        // ihr Paketname liefert 404. HDMI-Direktwahl ueber das Quellen-Menue
+        // (SelectHDMI). Beschriftungen nach Belegung des Users.
         return [
             ['title' => 'Live TV',                 'key'   => 'KEY_TV'],
             ['title' => 'HDMI1 - Sunrise TV',      'hdmi'  => 1],
@@ -454,9 +456,9 @@ class SamsungTizenTV extends IPSModule
             ['title' => 'Jellyfin',                'appId' => 'AprZAARz4r.Jellyfin'],
             ['title' => 'Plex',                    'appId' => 'kIciSQlYEM.plex'],
             ['title' => 'Moonlight',               'appId' => 'MoonLightS.MoonlightWasm'],
-            ['title' => 'Netflix',                 'appId' => 'org.tizen.netflix-app'],
-            ['title' => 'YouTube',                 'appId' => 'com.samsung.tv.cobalt-yt'],
-            ['title' => 'Prime Video',             'appId' => 'org.tizen.primevideo'],
+            ['title' => 'Netflix',                 'appId' => '3201907018807'],
+            ['title' => 'YouTube',                 'appId' => '111299001912'],
+            ['title' => 'Prime Video',             'appId' => '3201910019365'],
             ['title' => 'Disney+',                 'appId' => 'MCmYXNxgcu.DisneyPlus'],
         ];
     }
