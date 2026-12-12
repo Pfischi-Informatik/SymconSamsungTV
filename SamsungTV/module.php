@@ -389,6 +389,7 @@ class SamsungTizenTV extends IPSModule
             ['title' => 'Disney+',       'appId' => '3201901017640'],
             ['title' => 'Apple TV',      'appId' => '3201807016597'],
             ['title' => 'Spotify',       'appId' => '3201606009684'],
+            ['title' => 'Moonlight',     'appId' => 'MoonLightS.MoonlightWasm'],
         ];
     }
 
