@@ -268,28 +268,34 @@ class SamsungTizenTV extends IPSModule
     }
 
     /**
-     * Startet eine installierte App ueber ihre Samsung-App-ID,
-     * z.B. "11101200001" (Netflix) oder "111299001912" (YouTube).
+     * Startet eine installierte App ueber ihre Samsung-App-ID per REST
+     * (POST /api/v2/applications/<id>). Das ist auf Tizen 2022+ der einzige
+     * zuverlaessige Weg - der WebSocket-Weg ed.apps.launch wird ignoriert.
+     * IDs z.B. "org.tizen.netflix-app", "AprZAARz4r.Jellyfin".
      */
     public function LaunchApp(string $AppID): bool
     {
         if ($AppID === '') {
             return false;
         }
-        return $this->session(function () use ($AppID) {
-            $this->send([
-                'method' => 'ms.channel.emit',
-                'params' => [
-                    'event' => 'ed.apps.launch',
-                    'to'    => 'host',
-                    'data'  => [
-                        'appId'       => $AppID,
-                        'action_type' => 'NATIVE_LAUNCH',
-                    ],
-                ],
-            ]);
-            return true;
-        });
+        $host = $this->ReadPropertyString('Host');
+        if ($host === '') {
+            return false;
+        }
+        $ch = curl_init("http://$host:8001/api/v2/applications/" . rawurlencode($AppID));
+        curl_setopt_array($ch, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 6,
+            CURLOPT_CONNECTTIMEOUT => 3,
+        ]);
+        $r = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        if ($r === false || $code < 200 || $code >= 300) {
+            $this->SendDebug('LaunchApp', "$AppID -> HTTP $code", 0);
+            return false;
+        }
+        return true;
     }
 
     public function GetSources(): string
@@ -363,16 +369,24 @@ class SamsungTizenTV extends IPSModule
         }
         $packet = str_repeat("\xFF", 6) . str_repeat(hex2bin($mac), 16);
 
-        $targets = ['255.255.255.255'];
-        if (filter_var($this->ReadPropertyString('Host'), FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-            $targets[] = preg_replace('/\.\d+$/', '.255', $this->ReadPropertyString('Host'));
+        // Unicast an die TV-IP zuerst: funktioniert auch aus Docker/geroutet, wenn
+        // der TV im Standby noch per ARP erreichbar ist (Broadcast verlaesst den
+        // Container oft nicht). Danach Subnetz- und globaler Broadcast als Fallback.
+        $host = $this->ReadPropertyString('Host');
+        $targets = [];
+        if (filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $targets[] = $host;
+            $targets[] = preg_replace('/\.\d+$/', '.255', $host);
         }
+        $targets[] = '255.255.255.255';
 
         $s = socket_create(AF_INET, SOCK_DGRAM, SOL_UDP);
         socket_set_option($s, SOL_SOCKET, SO_BROADCAST, 1);
         $sent = false;
         foreach ($targets as $t) {
-            $sent = @socket_sendto($s, $packet, strlen($packet), 0, $t, 9) !== false || $sent;
+            foreach ([9, 7] as $port) {
+                $sent = @socket_sendto($s, $packet, strlen($packet), 0, $t, $port) !== false || $sent;
+            }
         }
         socket_close($s);
         return $sent;
@@ -380,16 +394,20 @@ class SamsungTizenTV extends IPSModule
 
     private function defaultSources(): array
     {
+        // App-IDs ausgelesen vom echten Geraet (QE55S95BATXZU). App-Start per
+        // REST POST. HDMI-Direktwahl ist auf diesem TV lokal nicht moeglich
+        // (keine Input-App-IDs, KEY_HDMI1..4 ohne Wirkung) -> "Quelle" oeffnet
+        // nur das Quellen-Menue (KEY_SOURCE). Direkt waehlbar nur ueber SmartThings.
         return [
             ['title' => 'Live TV',       'key'   => 'KEY_TV'],
-            ['title' => 'Quelle (HDMI)', 'key'   => 'KEY_SOURCE'],
-            ['title' => 'Netflix',       'appId' => '11101200001'],
-            ['title' => 'YouTube',       'appId' => '111299001912'],
-            ['title' => 'Prime Video',   'appId' => '3201910019365'],
-            ['title' => 'Disney+',       'appId' => '3201901017640'],
-            ['title' => 'Apple TV',      'appId' => '3201807016597'],
-            ['title' => 'Spotify',       'appId' => '3201606009684'],
+            ['title' => 'Quelle (Menue)','key'   => 'KEY_SOURCE'],
+            ['title' => 'Jellyfin',      'appId' => 'AprZAARz4r.Jellyfin'],
+            ['title' => 'Plex',          'appId' => 'kIciSQlYEM.plex'],
             ['title' => 'Moonlight',     'appId' => 'MoonLightS.MoonlightWasm'],
+            ['title' => 'Netflix',       'appId' => 'org.tizen.netflix-app'],
+            ['title' => 'YouTube',       'appId' => 'com.samsung.tv.cobalt-yt'],
+            ['title' => 'Prime Video',   'appId' => 'org.tizen.primevideo'],
+            ['title' => 'Disney+',       'appId' => 'MCmYXNxgcu.DisneyPlus'],
         ];
     }
 
@@ -443,7 +461,12 @@ class SamsungTizenTV extends IPSModule
             return false;
         }
         try {
-            return $fn();
+            $result = $fn();
+            // Dem TV Zeit geben, den Befehl zu verarbeiten, bevor die Verbindung
+            // geschlossen wird. Sofortiges Schliessen verwirft Tasten/App-Starts
+            // (ausser KEY_POWER). 0.4 s reichen zuverlaessig.
+            usleep(400000);
+            return $result;
         } finally {
             $this->close();
         }
