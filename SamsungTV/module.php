@@ -138,7 +138,13 @@ class SamsungTizenTV extends IPSModule
                     break;
                 }
                 $s = $sources[$Value];
-                $ok = !empty($s['appId']) ? $this->LaunchApp($s['appId']) : $this->SendKey($s['key']);
+                if (!empty($s['appId'])) {
+                    $ok = $this->LaunchApp($s['appId']);
+                } elseif (isset($s['hdmi'])) {
+                    $ok = $this->SelectHDMI((int) $s['hdmi']);
+                } else {
+                    $ok = $this->SendKey($s['key']);
+                }
                 if ($ok) {
                     $this->SetValue('Source', (int) $Value);
                 }
@@ -265,6 +271,35 @@ class SamsungTizenTV extends IPSModule
             ]);
             return true;
         });
+    }
+
+    /**
+     * Waehlt direkt einen HDMI-Eingang (1..3). Das Quellen-Menue oeffnet immer
+     * auf der aktuell aktiven Quelle, daher kein fester Startpunkt: erst ganz
+     * nach links in die Seitenleiste ankern, dann definiert nach rechts.
+     * Reihenfolge der Kacheln: [Seitenleiste] SmartThings, TV, HDMI1, HDMI2, HDMI3
+     * -> von der Seitenleiste aus 1x rechts=SmartThings, 2x=TV, 3x=HDMI1 ...
+     * Jede Taste als eigene WS-Verbindung (bewaehrt). Getestet am QE55S95BATXZU.
+     * ponytail: feste Kachel-Reihenfolge angenommen; aendert Samsung sie oder
+     * kommen Quellen dazu, Rechts-Zahl anpassen.
+     */
+    public function SelectHDMI(int $Number): bool
+    {
+        if ($Number < 1 || $Number > 3) {
+            return false;
+        }
+        $rights = 2 + $Number; // HDMI1->3, HDMI2->4, HDMI3->5
+        if (!$this->SendKey('KEY_SOURCE')) {
+            return false;
+        }
+        usleep(1500000);                       // Menue oeffnen lassen
+        for ($i = 0; $i < 6; $i++) {           // Anker: ganz nach links
+            $this->SendKey('KEY_LEFT');
+        }
+        for ($i = 0; $i < $rights; $i++) {
+            $this->SendKey('KEY_RIGHT');
+        }
+        return $this->SendKey('KEY_ENTER');
     }
 
     /**
@@ -407,20 +442,22 @@ class SamsungTizenTV extends IPSModule
 
     private function defaultSources(): array
     {
-        // App-IDs ausgelesen vom echten Geraet (QE55S95BATXZU). App-Start per
-        // REST POST. HDMI-Direktwahl ist auf diesem TV lokal nicht moeglich
-        // (keine Input-App-IDs, KEY_HDMI1..4 ohne Wirkung) -> "Quelle" oeffnet
-        // nur das Quellen-Menue (KEY_SOURCE). Direkt waehlbar nur ueber SmartThings.
+        // App-IDs ausgelesen vom echten Geraet (QE55S95BATXZU), App-Start per
+        // REST POST. HDMI-Direktwahl ueber das Quellen-Menue (SelectHDMI),
+        // am Geraet getestet. Beschriftungen nach Belegung des Users.
         return [
-            ['title' => 'Live TV',       'key'   => 'KEY_TV'],
-            ['title' => 'Quelle (Menue)','key'   => 'KEY_SOURCE'],
-            ['title' => 'Jellyfin',      'appId' => 'AprZAARz4r.Jellyfin'],
-            ['title' => 'Plex',          'appId' => 'kIciSQlYEM.plex'],
-            ['title' => 'Moonlight',     'appId' => 'MoonLightS.MoonlightWasm'],
-            ['title' => 'Netflix',       'appId' => 'org.tizen.netflix-app'],
-            ['title' => 'YouTube',       'appId' => 'com.samsung.tv.cobalt-yt'],
-            ['title' => 'Prime Video',   'appId' => 'org.tizen.primevideo'],
-            ['title' => 'Disney+',       'appId' => 'MCmYXNxgcu.DisneyPlus'],
+            ['title' => 'Live TV',                 'key'   => 'KEY_TV'],
+            ['title' => 'HDMI1 - Sunrise TV',      'hdmi'  => 1],
+            ['title' => 'HDMI2 - Nintendo Switch', 'hdmi'  => 2],
+            ['title' => 'HDMI3 - PS5',             'hdmi'  => 3],
+            ['title' => 'Quelle (Menue)',          'key'   => 'KEY_SOURCE'],
+            ['title' => 'Jellyfin',                'appId' => 'AprZAARz4r.Jellyfin'],
+            ['title' => 'Plex',                    'appId' => 'kIciSQlYEM.plex'],
+            ['title' => 'Moonlight',               'appId' => 'MoonLightS.MoonlightWasm'],
+            ['title' => 'Netflix',                 'appId' => 'org.tizen.netflix-app'],
+            ['title' => 'YouTube',                 'appId' => 'com.samsung.tv.cobalt-yt'],
+            ['title' => 'Prime Video',             'appId' => 'org.tizen.primevideo'],
+            ['title' => 'Disney+',                 'appId' => 'MCmYXNxgcu.DisneyPlus'],
         ];
     }
 

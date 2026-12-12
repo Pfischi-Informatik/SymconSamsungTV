@@ -67,9 +67,11 @@ SAMTV_VolumeUp($id);
 SAMTV_VolumeDown($id);
 SAMTV_SetMute($id, true);                // Stumm umschalten
 SAMTV_SendKey($id, 'KEY_HOME');          // beliebige Taste
-SAMTV_LaunchApp($id, '11101200001');     // App per Samsung-App-ID (Netflix)
+SAMTV_SelectHDMI($id, 1);                // HDMI1/2/3 direkt (ueber Quellen-Menue)
+SAMTV_LaunchApp($id, 'org.tizen.netflix-app'); // App per Samsung-App-ID
 SAMTV_GetSources($id);                   // JSON-Liste der App/Quelle-Eintraege
-SAMTV_SetSources($id, '[{"title":"Netflix","appId":"11101200001"},{"title":"Live TV","key":"KEY_TV"}]');
+SAMTV_ResetSources($id);                 // Liste auf Standard zuruecksetzen (nach Update)
+SAMTV_SetSources($id, '[{"title":"Netflix","appId":"org.tizen.netflix-app"},{"title":"HDMI2","hdmi":2},{"title":"Live TV","key":"KEY_TV"}]');
 ```
 
 Haeufige Tasten: `KEY_POWER`, `KEY_VOLUP`, `KEY_VOLDOWN`, `KEY_MUTE`,
